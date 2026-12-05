@@ -1,0 +1,215 @@
+{
+  "entities": {
+    "CachedSearch": {
+      "title": "CachedSearch",
+      "description": "30-minute cached Reddit opportunity search results keyed by normalized keyword + subreddit SHA-256 hash.",
+      "type": "object",
+      "properties": {
+        "searchHash": {
+          "type": "string",
+          "description": "SHA-256 hash of normalized keywords and target subreddits.",
+          "maxLength": 64,
+          "minLength": 64
+        },
+        "keywords": {
+          "type": "string",
+          "description": "Original product description or keywords.",
+          "maxLength": 300
+        },
+        "subreddits": {
+          "type": "array",
+          "description": "Normalized target subreddit names."
+        },
+        "createdAtMs": { "type": "number" },
+        "expiresAtMs": { "type": "number" },
+        "engineUsed": { "type": "string", "enum": ["groq+gemini", "gemini", "groq"] },
+        "threads": { "type": "array" },
+        "strategy": { "type": "object" }
+      },
+      "required": ["searchHash", "keywords", "createdAtMs", "expiresAtMs", "threads"]
+    },
+    "RateLimit": {
+      "title": "RateLimit",
+      "description": "Daily server-side rate-limit counter keyed by SHA-256(ip + UTC date + salt).",
+      "type": "object",
+      "properties": {
+        "dailyKey": { "type": "string", "maxLength": 64, "minLength": 64 },
+        "dateUtc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "count": { "type": "integer" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["dailyKey", "dateUtc", "count", "updatedAtMs"]
+    },
+    "Sponsor": {
+      "title": "Sponsor",
+      "description": "Featured Brand DM-only sponsor slot displayed above search results.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandName": { "type": "string", "maxLength": 60 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "url": { "type": "string", "maxLength": 300 },
+        "badge": { "type": "string", "maxLength": 24 },
+        "active": { "type": "boolean" },
+        "expiresAt": { "type": "string", "maxLength": 10 },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["id", "brandName", "tagline", "url", "active", "createdAtMs", "updatedAtMs"]
+    },
+    "Supporter": {
+      "title": "Supporter",
+      "description": "Ko-fi supporter listed on the homepage Supporters Wall.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 60 },
+        "url": { "type": "string", "maxLength": 300 },
+        "amount": { "type": "string", "maxLength": 24 },
+        "message": { "type": "string", "maxLength": 240 },
+        "tier": { "type": "string", "maxLength": 40 },
+        "active": { "type": "boolean" },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "name", "active", "createdAtMs"]
+    },
+    "KofiEvent": {
+      "title": "KofiEvent",
+      "description": "Idempotency log of verified Ko-fi webhook events keyed by message_id.",
+      "type": "object",
+      "properties": {
+        "messageId": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["Donation", "Subscription", "Shop Order", "Commission"] },
+        "fromName": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "string", "maxLength": 24 },
+        "currency": { "type": "string", "maxLength": 10 },
+        "startupUrl": { "type": "string", "maxLength": 300 },
+        "receivedAtMs": { "type": "number" }
+      },
+      "required": ["messageId", "type", "fromName", "amount", "currency", "receivedAtMs"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Done-For-You service inquiry lead managed inside the Admin Control Center.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "websiteUrl": { "type": "string", "maxLength": 300 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "maxLength": 60 },
+        "status": { "type": "string", "enum": ["New", "Contacted", "Closed"] },
+        "createdAtMs": { "type": "number" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["id", "name", "status", "createdAtMs", "updatedAtMs"]
+    },
+    "Subscriber": {
+      "title": "Subscriber",
+      "description": "Weekly curated leads club subscriber record restricted to server/Admin SDK access.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "source": { "type": "string", "maxLength": 60 },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "email", "source", "createdAtMs"]
+    },
+    "Analytics": {
+      "title": "Analytics",
+      "description": "Daily aggregate conversion and sponsor event counters keyed by UTC date.",
+      "type": "object",
+      "properties": {
+        "dateUtc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "searches": { "type": "integer" },
+        "copy_reply": { "type": "integer" },
+        "sponsor_click": { "type": "integer" },
+        "dm_claim_click": { "type": "integer" },
+        "kofi_click": { "type": "integer" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["dateUtc", "searches", "copy_reply", "sponsor_click", "dm_claim_click", "kofi_click", "updatedAtMs"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Live site settings, hero copy, announcement banner, AI preference, and daily run limits.",
+      "type": "object",
+      "properties": {
+        "heroHeadline": { "type": "string", "maxLength": 160 },
+        "heroSubtitle": { "type": "string", "maxLength": 280 },
+        "announcementEnabled": { "type": "boolean" },
+        "announcementText": { "type": "string", "maxLength": 220 },
+        "dailyRunLimit": { "type": "integer" },
+        "primaryAiEngine": { "type": "string", "enum": ["groq", "gemini"] },
+        "dmUrl": { "type": "string", "maxLength": 300 },
+        "kofiUrl": { "type": "string", "maxLength": 300 },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["heroHeadline", "heroSubtitle", "dailyRunLimit", "primaryAiEngine", "maintenanceMode", "updatedAtMs"]
+    },
+    "CustomNiche": {
+      "title": "CustomNiche",
+      "description": "Admin-managed programmatic SEO niche page configuration.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 50, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "maxLength": 60 },
+        "headline": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 240 },
+        "defaultSearchQuery": { "type": "string", "maxLength": 120 },
+        "topSubreddits": { "type": "array" },
+        "buyingIntentKeywords": { "type": "array" },
+        "commonPainPoints": { "type": "array" },
+        "sampleReplyAngle": { "type": "string", "maxLength": 400 },
+        "faqs": { "type": "array" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["slug", "name", "headline", "description", "defaultSearchQuery", "updatedAtMs"]
+    }
+  },
+  "firestore": {
+    "/cachedSearches/{searchHash}": {
+      "schema": { "$ref": "#/entities/CachedSearch" },
+      "description": "Server-managed 30-minute search result cache."
+    },
+    "/rateLimits/{dailyKey}": {
+      "schema": { "$ref": "#/entities/RateLimit" },
+      "description": "Server-managed daily IP rate-limit counters."
+    },
+    "/sponsors/{sponsorId}": {
+      "schema": { "$ref": "#/entities/Sponsor" },
+      "description": "DM-only Featured Brand sponsor spots managed by Admin."
+    },
+    "/supporters/{supporterId}": {
+      "schema": { "$ref": "#/entities/Supporter" },
+      "description": "Ko-fi supporters listed on the Supporters Wall."
+    },
+    "/kofiEvents/{messageId}": {
+      "schema": { "$ref": "#/entities/KofiEvent" },
+      "description": "Verified Ko-fi webhook events for idempotency."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Server-only Done-For-You service inquiry leads."
+    },
+    "/subscribers/{subscriberId}": {
+      "schema": { "$ref": "#/entities/Subscriber" },
+      "description": "Server-only weekly leads club subscribers."
+    },
+    "/analytics/{dateUtc}": {
+      "schema": { "$ref": "#/entities/Analytics" },
+      "description": "Server-only daily aggregate conversion and sponsor click counters."
+    },
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Publicly readable live site configuration (config/site)."
+    },
+    "/customNiches/{nicheSlug}": {
+      "schema": { "$ref": "#/entities/CustomNiche" },
+      "description": "Publicly readable admin-created pSEO niche pages."
+    }
+  }
+}

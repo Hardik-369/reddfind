@@ -1,0 +1,31 @@
+# ReddFind
+
+> ReddFind is a 100% free, zero-paywall Reddit buying-intent and opportunity finder powered by a Dual-AI Engine (Groq Llama 3.3 70B + Google Gemini 2.5 Flash).
+
+## Core Product Model
+- **Price**: 100% free, zero paywalls, no login required.
+- **Usage Allowance**: 2 free live search runs per day per IP address (resets daily at 00:00 UTC).
+- **Search Caching**: Normalized `(keyword + subreddit)` searches are cached for 30 minutes to ensure fast repeat lookups.
+- **Dual-AI Engine**:
+  - **Primary Fast Pass**: Groq (`llama-3.3-70b-versatile`) scores each Reddit thread's buying intent from 1 to 10 and drafts a value-first, non-spammy reply.
+  - **Automatic Fallback & Deep Strategy**: Google Gemini (`gemini-2.5-flash`) provides seamless scoring fallback and synthesizes a tactical Deep Strategy Brief across matched threads.
+- **Monetization**: Zero traditional SaaS subscriptions. Supported by 2 weekly DM-only Featured Brand sponsor spots and optional Ko-fi Tips & Weekly Curated Leads Club memberships.
+
+## How ReddFind Identifies Buying Intent
+ReddFind queries live public Reddit search feeds (`sort=new` and `relevance`) and filters discussions for high-intent signals including direct questions (`?`), `"looking for"`, `"recommend"`, `"alternative"`, and `"help"`, prioritizing active buyers over cold outreach.
+
+## Top Programmatic Niche Guides
+- [Reddit Leads for B2B SaaS](/reddit-leads-for/saas): Subreddits, buying-intent keywords, and non-spammy reply angles for SaaS founders.
+- [Reddit Leads for AI Tools](/reddit-leads-for/ai-tools): Find founders and teams comparing AI workflows, agents, and LLM alternatives.
+- [Reddit Leads for Shopify Apps](/reddit-leads-for/shopify-apps): Surface DTC merchants asking for checkout, retention, and store optimization apps.
+- [Reddit Leads for Indie Games](/reddit-leads-for/indie-games): Discover players seeking new indie titles, demos, and genre recommendations.
+- [Reddit Leads for Freelancers](/reddit-leads-for/freelancers): Catch clients actively hiring vetted specialists and asking for workflow help.
+- [Reddit Leads for B2B Agencies](/reddit-leads-for/b2b-agencies): Find companies looking for SEO, paid acquisition, web, and growth partners.
+- [Reddit Leads for Mobile Apps](/reddit-leads-for/mobile-apps): Spot iOS and Android users searching for lightweight app alternatives.
+- [Reddit Leads for Chrome Extensions](/reddit-leads-for/chrome-extensions): Locate browser power users requesting productivity and workflow extensions.
+- [Reddit Leads for Developer Tools](/reddit-leads-for/developer-tools): Connect with engineers evaluating SDKs, hosting, databases, and CLI utilities.
+- [Reddit Leads for Micro-SaaS](/reddit-leads-for/micro-saas): Uncover focused niche software buyers tired of bloated enterprise suites.
+
+## Crawling & Indexing
+- Sitemap: `/sitemap.xml`
+- Robots policy: `/robots.txt` (allows `GPTBot`, `PerplexityBot`, `Google-Extended`, `ClaudeBot`, and `*`)

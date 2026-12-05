@@ -1,0 +1,6 @@
+{
+  "name": "ReddFind",
+  "description": "100% free, zero-paywall Reddit buying-intent finder powered by a Dual-AI Engine (Groq + Gemini).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,57 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Public read-only collections (mutations restricted to server / Admin SDK)
+    match /sponsors/{sponsorId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /supporters/{supporterId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /cachedSearches/{searchHash} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /config/{configId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /customNiches/{nicheSlug} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Server-only collections (analytics, leads, subscribers, webhook idempotency, rate limits)
+    match /rateLimits/{dailyKey} {
+      allow read, write: if false;
+    }
+
+    match /kofiEvents/{messageId} {
+      allow read, write: if false;
+    }
+
+    match /leads/{leadId} {
+      allow read, write: if false;
+    }
+
+    match /subscribers/{subscriberId} {
+      allow read, write: if false;
+    }
+
+    match /analytics/{dateUtc} {
+      allow read, write: if false;
+    }
+  }
+}
