@@ -162,8 +162,11 @@ export default function App() {
     return result;
   }, [publicConfig.customNiches]);
 
-  const nicheSlug = pathname.startsWith('/reddit-leads-for/')
-    ? pathname.slice('/reddit-leads-for/'.length).replace(/\/+$/, '')
+  const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') || '/';
+  const isAdminRoute = normalizedPath === '/admin' || normalizedPath.startsWith('/admin/');
+
+  const nicheSlug = normalizedPath.startsWith('/reddit-leads-for/')
+    ? normalizedPath.slice('/reddit-leads-for/'.length)
     : null;
   const activeNiche = useMemo(
     () => (nicheSlug ? mergedNiches.find((n) => n.slug === nicheSlug) ?? null : null),
@@ -172,13 +175,23 @@ export default function App() {
 
   // Keep document title, meta description, canonical, and JSON-LD synced on SPA navigation
   useEffect(() => {
-    if (pathname === '/admin') {
+    let robotsMeta = document.querySelector('meta[name="robots"]') as HTMLMetaElement | null;
+    if (isAdminRoute) {
       document.title = 'Admin Control Center — ReddFind';
+      if (!robotsMeta) {
+        robotsMeta = document.createElement('meta');
+        robotsMeta.name = 'robots';
+        document.head.appendChild(robotsMeta);
+      }
+      robotsMeta.content = 'noindex, nofollow';
       return;
     }
+    if (robotsMeta) {
+      robotsMeta.remove();
+    }
 
-    const isPrivacy = pathname === '/privacy';
-    const isTerms = pathname === '/terms';
+    const isPrivacy = normalizedPath === '/privacy';
+    const isTerms = normalizedPath === '/terms';
     const origin = window.location.origin;
     const title = activeNiche
       ? `${activeNiche.headline} | ReddFind`
@@ -228,9 +241,9 @@ export default function App() {
       document.head.appendChild(script);
     }
     script.textContent = JSON.stringify(jsonLd);
-  }, [pathname, activeNiche, publicConfig.siteConfig.heroSubtitle]);
+  }, [normalizedPath, isAdminRoute, activeNiche, publicConfig.siteConfig.heroSubtitle]);
 
-  if (pathname === '/admin') {
+  if (isAdminRoute) {
     return (
       <MotionConfig reducedMotion="user">
         <AdminPanel
@@ -366,9 +379,9 @@ export default function App() {
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 pt-10 pb-16"
         >
-          {pathname === '/privacy' ? (
+          {normalizedPath === '/privacy' ? (
             <PrivacyPage onNavigate={navigate} />
-          ) : pathname === '/terms' ? (
+          ) : normalizedPath === '/terms' ? (
             <TermsPage onNavigate={navigate} />
           ) : activeNiche ? (
             <NichePage

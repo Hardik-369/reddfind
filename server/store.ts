@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   DEFAULT_GEMINI_MODEL,
@@ -29,7 +30,20 @@ export const DEFAULT_DAILY_RUN_LIMIT = 2;
 export const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 export const SITE_CONFIG_CACHE_TTL_MS = 60 * 1000; // 60 seconds
 
-const DATA_DIR = path.resolve(process.cwd(), '.data');
+function resolveWritableDataDir(): string {
+  if (process.env.VERCEL) {
+    return path.join(os.tmpdir(), 'reddfind-data');
+  }
+  const localDir = path.resolve(process.cwd(), '.data');
+  try {
+    fs.mkdirSync(localDir, { recursive: true });
+    return localDir;
+  } catch {
+    return path.join(os.tmpdir(), 'reddfind-data');
+  }
+}
+
+const DATA_DIR = resolveWritableDataDir();
 const STORE_PATH = path.join(DATA_DIR, 'reddfind-store.json');
 
 export interface CachedSearchEntry {

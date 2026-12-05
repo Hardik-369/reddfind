@@ -2,7 +2,6 @@ import 'dotenv/config';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createServer as createViteServer } from 'vite';
 import { runDualAiAnalysis } from './server/dualAi.ts';
 import { renderOpenGraphPng } from './server/ogImage.ts';
 import { fetchRedditOpportunities, sanitizeSubreddits } from './server/reddit.ts';
@@ -319,7 +318,7 @@ function sanitizeCustomNicheBody(
   };
 }
 
-async function startServer() {
+export async function createApp(): Promise<express.Express> {
   const app = express();
   app.set('trust proxy', true);
   app.disable('x-powered-by');
@@ -1312,13 +1311,21 @@ async function startServer() {
   };
 
   const injectSeoIntoHtml = (html: string, reqPath: string, baseUrl: string): string => {
-    const slug = reqPath.startsWith('/reddit-leads-for/')
-      ? reqPath.slice('/reddit-leads-for/'.length).replace(/\/+$/, '')
+    const cleanPath = reqPath === '/' ? '/' : reqPath.replace(/\/+$/, '') || '/';
+    if (cleanPath === '/admin' || cleanPath.startsWith('/admin/')) {
+      const safeTitle = escapeHtml('Admin Control Center — ReddFind');
+      return html
+        .replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+        .replace('</head>', `    <meta name="robots" content="noindex, nofollow" />\n  </head>`);
+    }
+
+    const slug = cleanPath.startsWith('/reddit-leads-for/')
+      ? cleanPath.slice('/reddit-leads-for/'.length)
       : null;
     const mergedNiches = getMergedNiches();
     const niche = slug ? mergedNiches.find((n) => n.slug === slug) ?? null : null;
-    const isPrivacy = reqPath === '/privacy';
-    const isTerms = reqPath === '/terms';
+    const isPrivacy = cleanPath === '/privacy';
+    const isTerms = cleanPath === '/terms';
     const siteConfig = getSiteConfig();
 
     const title = niche
@@ -1457,19 +1464,23 @@ async function startServer() {
     }
   });
 
-  if (process.env.NODE_ENV !== 'production') {
+  if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
     });
 
-    app.get(['/', '/privacy', '/terms', '/reddit-leads-for/:slug'], async (req, res, next) => {
+    app.get(['/', '/admin', '/admin/*', '/privacy', '/terms', '/reddit-leads-for/:slug'], async (req, res, next) => {
       try {
         const templatePath = path.resolve(process.cwd(), 'index.html');
         const rawHtml = fs.readFileSync(templatePath, 'utf8');
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
         const withSeo = injectSeoIntoHtml(transformed, req.path, resolveBaseUrl(req));
-        if (req.path.startsWith('/reddit-leads-for/')) {
+        if (req.path === '/admin' || req.path.startsWith('/admin/')) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+          res.setHeader('Cache-Control', 'no-store');
+        } else if (req.path.startsWith('/reddit-leads-for/')) {
           res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=3600');
         }
         res.status(200).set({ 'Content-Type': 'text/html' }).end(withSeo);
@@ -1481,13 +1492,22 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir, { index: false }));
+    if (fs.existsSync(distDir)) {
+      app.use(express.static(distDir, { index: false }));
+    }
     app.get('*', (req, res) => {
+      if (req.path.startsWith('/api/')) {
+        res.status(404).json({ error: 'NOT_FOUND', message: 'API route not found.' });
+        return;
+      }
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
         const rawHtml = fs.readFileSync(indexFile, 'utf8');
         const withSeo = injectSeoIntoHtml(rawHtml, req.path, resolveBaseUrl(req));
-        if (req.path.startsWith('/reddit-leads-for/')) {
+        if (req.path === '/admin' || req.path.startsWith('/admin/')) {
+          res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+          res.setHeader('Cache-Control', 'no-store');
+        } else if (req.path.startsWith('/reddit-leads-for/')) {
           res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=3600');
         }
         res.status(200).set({ 'Content-Type': 'text/html' }).end(withSeo);
@@ -1497,10 +1517,14 @@ async function startServer() {
     });
   }
 
-  const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => {
-    console.log(`ReddFind server listening on http://0.0.0.0:${port}`);
-  });
+  return app;
 }
 
-startServer();
+if (!process.env.VERCEL) {
+  createApp().then((app) => {
+    const port = Number(process.env.PORT || 3000);
+    app.listen(port, '0.0.0.0', () => {
+      console.log(`ReddFind server listening on http://0.0.0.0:${port}`);
+    });
+  });
+}
