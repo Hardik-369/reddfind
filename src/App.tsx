@@ -482,7 +482,42 @@ export default function App() {
         {/* Quiet Footer */}
         <footer className="border-t border-[var(--rf-border)] bg-[var(--rf-surface)]">
           <div className="max-w-6xl mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-[var(--rf-muted)]">
-            <span>ReddFind · Independent tool, not affiliated with Reddit Inc.</span>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span>ReddFind · Independent tool, not affiliated with Reddit Inc.</span>
+              <span aria-hidden="true" className="hidden sm:inline text-[var(--rf-border-strong)]">|</span>
+              <div className="flex items-center gap-4">
+                <a
+                  href="https://x.com/itshardik44"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Hardik Kawale on X"
+                  className="inline-flex items-center gap-1 hover:text-[var(--rf-ink)] transition-colors"
+                >
+                  <span>X</span>
+                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                </a>
+                <a
+                  href="https://www.instagram.com/technohardik/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Hardik Kawale on Instagram"
+                  className="inline-flex items-center gap-1 hover:text-[var(--rf-ink)] transition-colors"
+                >
+                  <span>Instagram</span>
+                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/hardikkawale/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Hardik Kawale on LinkedIn"
+                  className="inline-flex items-center gap-1 hover:text-[var(--rf-ink)] transition-colors"
+                >
+                  <span>LinkedIn</span>
+                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
             <div className="flex flex-wrap items-center gap-5">
               <a
                 href="/privacy"
