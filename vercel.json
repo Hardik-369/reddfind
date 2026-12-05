@@ -1,10 +1,10 @@
 {
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/sitemap.xml", "destination": "/api/index" },
-    { "source": "/robots.txt", "destination": "/api/index" },
-    { "source": "/opengraph-image", "destination": "/api/index" },
-    { "source": "/opengraph-image.png", "destination": "/api/index" },
+    { "source": "/api/(.*)", "destination": "/api/index?__path=/api/$1" },
+    { "source": "/sitemap.xml", "destination": "/api/index?__path=/sitemap.xml" },
+    { "source": "/robots.txt", "destination": "/api/index?__path=/robots.txt" },
+    { "source": "/opengraph-image", "destination": "/api/index?__path=/opengraph-image" },
+    { "source": "/opengraph-image.png", "destination": "/api/index?__path=/opengraph-image.png" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "headers": [

@@ -3,7 +3,6 @@ import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
 import { runDualAiAnalysis } from './server/dualAi.ts';
-import { renderOpenGraphPng } from './server/ogImage.ts';
 import { fetchRedditOpportunities, sanitizeSubreddits } from './server/reddit.ts';
 import {
   buildAdminSessionCookieHeader,
@@ -1384,6 +1383,7 @@ export async function createApp(): Promise<express.Express> {
   // --- Dynamic Open Graph Preview Image (1200x630) ---
   app.get(['/opengraph-image', '/opengraph-image.png'], async (_req, res) => {
     try {
+      const { renderOpenGraphPng } = await import('./server/ogImage.ts');
       const pngBuffer = await renderOpenGraphPng();
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');

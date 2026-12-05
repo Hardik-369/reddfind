@@ -218,12 +218,15 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
   const fetchAuthStatus = useCallback(async () => {
     try {
       const res = await adminFetch('/api/admin/auth');
-      if (res.ok) {
-        const data = (await res.json()) as AdminAuthStatus;
-        setAuthStatus(data);
-        if (data.authenticated) {
-          await loadOverview();
-        }
+      if (!res.ok) {
+        setAuthError(`Unable to check admin status (HTTP ${res.status}).`);
+        return;
+      }
+      const rawText = await res.text();
+      const data = JSON.parse(rawText) as AdminAuthStatus;
+      setAuthStatus(data);
+      if (data.authenticated) {
+        await loadOverview();
       }
     } catch {
       setAuthError('Unable to check admin authentication status.');
@@ -253,9 +256,19 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
           ...(isSetup ? { confirmPassword } : {}),
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: { message?: string } = {};
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText) as { message?: string };
+        } catch {
+          data = {};
+        }
+      }
       if (!res.ok) {
-        setAuthError(data.message || 'Authentication failed.');
+        setAuthError(
+          data.message || `Authentication request failed (HTTP ${res.status}).`
+        );
         return;
       }
       setPassword('');
