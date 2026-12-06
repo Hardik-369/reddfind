@@ -5,6 +5,9 @@ const RUNTIME_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 export const ADMIN_COOKIE_NAME = 'reddfind_admin_session';
 export const ADMIN_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 const DEFAULT_ADMIN_EMAIL = 'hardikjk3132006@gmail.com';
+// Salted one-way scrypt hash used as pre-configured backend verifier when ADMIN_SECRET env var is unset
+export const DEFAULT_ADMIN_PASSWORD_HASH =
+  'scrypt:9796fe53855b7763e26aeb8eb8b336e6:036e99a31618c30a7ec9eba6922388416847bc384a1b98cc13c5ce298e1e87cdc4a7cd9ceded15ce71ba8500429abf1b08abdc57a49ae544600669f012327a9a';
 
 export function getAdminEmail(): string {
   const envEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();

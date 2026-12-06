@@ -84,7 +84,6 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
   const [authStatus, setAuthStatus] = useState<AdminAuthStatus | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
@@ -215,12 +214,12 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
     }
   }, [syncSettingsForm]);
 
-  const fetchAuthStatus = useCallback(async () => {
+  const fetchAuthStatus = useCallback(async (): Promise<boolean> => {
     try {
       const res = await adminFetch('/api/admin/auth');
       if (!res.ok) {
         setAuthError(`Unable to check admin status (HTTP ${res.status}).`);
-        return;
+        return false;
       }
       const rawText = await res.text();
       const data = JSON.parse(rawText) as AdminAuthStatus;
@@ -228,8 +227,10 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
       if (data.authenticated) {
         await loadOverview();
       }
+      return Boolean(data.authenticated);
     } catch {
       setAuthError('Unable to check admin authentication status.');
+      return false;
     }
   }, [loadOverview]);
 
@@ -240,12 +241,6 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
   const handleAuthSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setAuthError(null);
-    const isSetup = Boolean(authStatus && !authStatus.configuredViaEnv && !authStatus.claimed);
-    if (isSetup && password !== confirmPassword) {
-      setAuthError('Passwords do not match.');
-      return;
-    }
-
     setAuthBusy(true);
     try {
       const res = await adminFetch('/api/admin/auth', {
@@ -253,7 +248,6 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
         body: JSON.stringify({
           email: email.trim(),
           password,
-          ...(isSetup ? { confirmPassword } : {}),
         }),
       });
       const rawText = await res.text();
@@ -272,8 +266,12 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
         return;
       }
       setPassword('');
-      setConfirmPassword('');
-      await fetchAuthStatus();
+      const verified = await fetchAuthStatus();
+      if (!verified) {
+        setAuthError(
+          'Credentials verified, but session cookie was not preserved. Ensure cookies are enabled and set SESSION_SECRET or ADMIN_SECRET in environment variables.'
+        );
+      }
     } catch {
       setAuthError('Network error during authentication.');
     } finally {
@@ -744,7 +742,6 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
   };
 
   const isAuthenticated = Boolean(authStatus?.authenticated);
-  const needsFirstRunClaim = Boolean(authStatus && !authStatus.configuredViaEnv && !authStatus.claimed);
 
   const tabs: { id: AdminTab; label: string; icon: typeof BarChart3 }[] = [
     { id: 'analytics', label: 'Live Analytics', icon: BarChart3 },
@@ -807,12 +804,10 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
               <span>Restricted access</span>
             </div>
             <h1 className="mt-2 text-xl font-bold tracking-tight text-[var(--rf-ink)]">
-              {needsFirstRunClaim ? 'Set Your Admin Password' : 'Admin Sign-In'}
+              Admin Sign-In
             </h1>
             <p className="mt-1.5 text-xs text-[var(--rf-muted)] leading-relaxed">
-              {needsFirstRunClaim
-                ? 'Access is locked to the configured admin email. Create your strong admin password now (hashed server-side with scrypt).'
-                : 'Sign in with your authorized admin email and password. Protected by a 7-day signed HttpOnly session cookie and brute-force lockout.'}
+              Sign in with your authorized admin email and password. Protected by a 7-day signed HttpOnly session cookie and brute-force lockout.
             </p>
 
             <form onSubmit={handleAuthSubmit} className="mt-5 space-y-3.5">
@@ -829,7 +824,7 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="username"
-                  placeholder="Enter authorized admin email"
+                  placeholder="Enter admin email"
                   required
                   className="w-full px-3 py-2 rounded-md border border-[var(--rf-border)] focus:border-[var(--rf-ink)] focus:outline-none text-sm font-mono bg-[var(--rf-surface)] text-[var(--rf-ink)] placeholder:text-[var(--rf-muted)]/60"
                 />
@@ -840,7 +835,7 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
                   htmlFor="admin-password"
                   className="block text-xs font-medium text-[var(--rf-ink)] mb-1"
                 >
-                  {needsFirstRunClaim ? 'New Admin Password' : 'Password'}
+                  Password
                 </label>
                 <div className="relative">
                   <input
@@ -848,10 +843,9 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    autoComplete={needsFirstRunClaim ? 'new-password' : 'current-password'}
-                    placeholder={needsFirstRunClaim ? '10+ chars, upper, lower, number, symbol' : 'Enter your password'}
+                    autoComplete="current-password"
+                    placeholder="Enter password"
                     required
-                    minLength={needsFirstRunClaim ? 10 : 1}
                     className="w-full px-3 py-2 pr-9 rounded-md border border-[var(--rf-border)] focus:border-[var(--rf-ink)] focus:outline-none text-sm bg-[var(--rf-surface)] text-[var(--rf-ink)] placeholder:text-[var(--rf-muted)]/60"
                   />
                   <button
@@ -865,28 +859,6 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
                 </div>
               </div>
 
-              {needsFirstRunClaim && (
-                <div>
-                  <label
-                    htmlFor="admin-confirm-password"
-                    className="block text-xs font-medium text-[var(--rf-ink)] mb-1"
-                  >
-                    Confirm Password
-                  </label>
-                  <input
-                    id="admin-confirm-password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    autoComplete="new-password"
-                    placeholder="Re-enter password"
-                    required
-                    minLength={10}
-                    className="w-full px-3 py-2 rounded-md border border-[var(--rf-border)] focus:border-[var(--rf-ink)] focus:outline-none text-sm bg-[var(--rf-surface)] text-[var(--rf-ink)]"
-                  />
-                </div>
-              )}
-
               {authError && (
                 <p className="text-xs text-[var(--rf-accent)]" role="alert">
                   {authError}
@@ -898,11 +870,7 @@ export function AdminPanel({ onBackHome, onPublicDataChanged }: AdminPanelProps)
                 disabled={authBusy}
                 className="w-full py-2.5 rounded-md bg-[var(--rf-accent)] hover:bg-[var(--rf-accent-hover)] disabled:opacity-50 text-xs font-semibold text-white transition-colors cursor-pointer"
               >
-                {authBusy
-                  ? 'Verifying...'
-                  : needsFirstRunClaim
-                    ? 'Save Password & Unlock Control Center'
-                    : 'Sign In to Control Center'}
+                {authBusy ? 'Verifying...' : 'Sign In to Control Center'}
               </button>
             </form>
           </div>

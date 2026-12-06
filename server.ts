@@ -10,6 +10,7 @@ import {
   checkTrackRateLimit,
   clearAdminLoginFailures,
   createAdminSessionToken,
+  DEFAULT_ADMIN_PASSWORD_HASH,
   extractStartupUrlFromMessage,
   getAdminEmail,
   hashPasscode,
@@ -26,7 +27,6 @@ import {
   verifyPasscodeHash,
 } from './server/security.ts';
 import {
-  claimAdminPasscodeTransaction,
   clearAllCachedSearches,
   computeDailyKey,
   computeSearchHash,
@@ -603,14 +603,14 @@ export async function createApp(): Promise<express.Express> {
     });
   });
 
-  // --- Admin Auth Routes (Email + Strong Password + Signed HttpOnly Session Cookie) ---
+  // --- Admin Auth Routes (Pre-configured Email + Scrypt/Env Password + Signed HttpOnly Session Cookie) ---
   const sendAuthStatus = (req: express.Request, res: express.Response) => {
     const envSecret = getEnvAdminSecret();
-    const claimed = Boolean(getClaimedAdminHash());
     const authenticated = verifyAdminRequestCookie(req.headers.cookie);
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       configuredViaEnv: Boolean(envSecret),
-      claimed,
+      claimed: true,
       authenticated,
     });
   };
@@ -649,11 +649,23 @@ export async function createApp(): Promise<express.Express> {
         : typeof req.body?.passcode === 'string'
           ? req.body.passcode
           : '';
-    const confirmPassword =
-      typeof req.body?.confirmPassword === 'string' ? req.body.confirmPassword : undefined;
+
+    if (!submittedEmail || !password) {
+      res.status(400).json({ error: 'INVALID_INPUT', message: 'Enter your admin email and password.' });
+      return;
+    }
 
     const allowedAdminEmail = getAdminEmail();
-    if (!submittedEmail || !timingSafeStringEqual(submittedEmail, allowedAdminEmail)) {
+    const envSecret = getEnvAdminSecret();
+    const activeHash = getClaimedAdminHash() || DEFAULT_ADMIN_PASSWORD_HASH;
+
+    // Evaluate both email and password before branching to eliminate timing side-channels
+    const emailMatches = timingSafeStringEqual(submittedEmail, allowedAdminEmail);
+    const passwordMatches = envSecret
+      ? timingSafeStringEqual(password, envSecret)
+      : verifyPasscodeHash(password, activeHash);
+
+    if (!emailMatches || !passwordMatches) {
       const failure = recordAdminLoginFailure(clientIp);
       if (failure.locked) {
         res.setHeader('Retry-After', String(failure.retryAfterSec));
@@ -668,76 +680,6 @@ export async function createApp(): Promise<express.Express> {
         message: 'Invalid admin email or password.',
       });
       return;
-    }
-
-    const envSecret = getEnvAdminSecret();
-
-    // First-run setup when ADMIN_SECRET is unset and no password hash has been claimed yet
-    if (!envSecret && !getClaimedAdminHash()) {
-      const strengthError = validateStrongPassword(password);
-      if (strengthError) {
-        res.status(400).json({ error: 'WEAK_PASSWORD', message: strengthError });
-        return;
-      }
-      if (confirmPassword !== undefined && password !== confirmPassword) {
-        res.status(400).json({ error: 'PASSWORD_MISMATCH', message: 'Passwords do not match.' });
-        return;
-      }
-
-      const hash = hashPasscode(password);
-      const claimed = await claimAdminPasscodeTransaction(hash);
-      if (!claimed) {
-        res.status(409).json({
-          error: 'ALREADY_CLAIMED',
-          message: 'Admin credentials have already been claimed. Sign in instead.',
-        });
-        return;
-      }
-
-      clearAdminLoginFailures(clientIp);
-      const session = createAdminSessionToken(allowedAdminEmail);
-      res.setHeader(
-        'Set-Cookie',
-        buildAdminSessionCookieHeader(session.token, { secure: isHttpsRequest(req) })
-      );
-      res.json({ ok: true, expiresAtMs: session.expiresAtMs });
-      return;
-    }
-
-    if (!password) {
-      res.status(400).json({ error: 'INVALID_INPUT', message: 'Enter your admin email and password.' });
-      return;
-    }
-
-    if (envSecret) {
-      if (!timingSafeStringEqual(password, envSecret)) {
-        const failure = recordAdminLoginFailure(clientIp);
-        if (failure.locked) {
-          res.setHeader('Retry-After', String(failure.retryAfterSec));
-          res.status(429).json({
-            error: 'TOO_MANY_ATTEMPTS',
-            message: 'Too many failed sign-in attempts. Locked for 15 minutes.',
-          });
-          return;
-        }
-        res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Invalid admin email or password.' });
-        return;
-      }
-    } else {
-      const claimedHash = getClaimedAdminHash();
-      if (!claimedHash || !verifyPasscodeHash(password, claimedHash)) {
-        const failure = recordAdminLoginFailure(clientIp);
-        if (failure.locked) {
-          res.setHeader('Retry-After', String(failure.retryAfterSec));
-          res.status(429).json({
-            error: 'TOO_MANY_ATTEMPTS',
-            message: 'Too many failed sign-in attempts. Locked for 15 minutes.',
-          });
-          return;
-        }
-        res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Invalid admin email or password.' });
-        return;
-      }
     }
 
     clearAdminLoginFailures(clientIp);
@@ -763,8 +705,8 @@ export async function createApp(): Promise<express.Express> {
     const confirmPassword =
       typeof req.body?.confirmPassword === 'string' ? req.body.confirmPassword : undefined;
 
-    const claimedHash = getClaimedAdminHash();
-    if (!claimedHash || !verifyPasscodeHash(currentPassword, claimedHash)) {
+    const activeHash = getClaimedAdminHash() || DEFAULT_ADMIN_PASSWORD_HASH;
+    if (!verifyPasscodeHash(currentPassword, activeHash)) {
       res.status(401).json({ error: 'INVALID_CREDENTIALS', message: 'Current password is incorrect.' });
       return;
     }
